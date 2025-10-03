@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Referrals - Master VIP</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Referral Program</h1>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/profile">Profile</a>
+      <a href="/referrals">Referrals</a>
+      <a href="/admin">Admin</a>
+      <a href="/auth">Login / Register</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Your Referral Link</h2>
+    <p id="referralLink"></p>
+
+    <h2>Referral Earnings</h2>
+    <p id="referralEarnings"></p>
+
+    <h2>Referred Users</h2>
+    <ul id="referredUsers"></ul>
+  </main>
+
+  <script>
+    async function loadReferrals() {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        document.body.innerHTML = "<p>Please login first.</p>";
+        return;
+      }
+
+      const res = await fetch("/api/profile", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        document.getElementById("referralLink").innerText =
+          window.location.origin + "/auth?ref=" + data.user.referralCode;
+
+        document.getElementById("referralEarnings").innerText =
+          "$" + data.user.referralEarnings;
+
+        const list = document.getElementById("referredUsers");
+        data.user.referredUsers.forEach(u => {
+          const li = document.createElement("li");
+          li.innerText = u.email;
+          list.appendChild(li);
+        });
+      }
+    }
+    loadReferrals();
+  </script>
+</body>
+</html>

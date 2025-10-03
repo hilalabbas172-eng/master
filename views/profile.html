@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Profile - Master VIP</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header_small"><a href="/">← Home</a> <a href="/referrals">Referrals</a> <a href="/creators">Creators</a></header>
+    <h1>My Profile</h1>
+
+    <div class="card" id="profileCard">Loading...</div>
+
+    <div class="card">
+      <h3>Deposit (demo)</h3>
+      <input id="depositAmount" type="number" placeholder="Amount (USDT)" />
+      <button id="btnDeposit">I paid — Credit (demo)</button>
+    </div>
+
+    <div class="card">
+      <h3>Withdraw</h3>
+      <p class="muted">Withdrawals open from VIP2. Rules: VIP2 once every 72h, VIP3 every 48h, VIP4 and above daily.</p>
+      <input id="withdrawAmount" type="number" placeholder="Amount (USDT)" />
+      <button id="btnWithdraw">Request Withdrawal</button>
+    </div>
+
+    <button onclick="logout()">Logout</button>
+  </div>
+
+<script>
+  const token = localStorage.getItem('token');
+  if (!token) { alert('Please login'); location.href = '/auth'; }
+
+  async function apiGet(url){ return fetch(url, { headers: { Authorization: 'Bearer '+token } }).then(r=>r.json()); }
+  async function apiPost(url, body){ return fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json', Authorization: 'Bearer '+token }, body: JSON.stringify(body) }).then(r=>r.json()); }
+
+  async function loadProfile(){
+    const res = await apiGet('/api/profile');
+    if (!res.success) { alert('Session expired'); logout(); return; }
+    const u = res.user;
+    document.getElementById('profileCard').innerHTML = `
+      <p><strong>Email:</strong> ${u.email}</p>
+      <p><strong>Balance:</strong> ${u.balance.toFixed(2)} USDT</p>
+      <p><strong>VIP Level:</strong> VIP${u.vipLevel}</p>
+      <p><strong>Referral code:</strong> ${u.referralCode}</p>
+      <p><strong>Referred users:</strong> ${u.referredCount}</p>
+      <p><strong>Referral earnings:</strong> ${u.referralEarnings.toFixed(2)} USDT</p>
+    `;
+  }
+
+  document.getElementById('btnDeposit').addEventListener('click', async ()=>{
+    const amount = Number(document.getElementById('depositAmount').value);
+    if (!amount || amount <= 0) return alert('Enter valid amount');
+    const r = await apiPost('/api/deposit', { amount });
+    alert(r.message || (r.success ? 'Deposit credited' : 'Failed'));
+    if (r.success) loadProfile();
+  });
+
+  document.getElementById('btnWithdraw').addEventListener('click', async ()=>{
+    const amount = Number(document.getElementById('withdrawAmount').value);
+    if (!amount || amount <= 0) return alert('Enter valid amount');
+    const r = await apiPost('/api/withdraw', { amount });
+    alert(r.message || (r.success ? 'Withdrawal requested' : 'Failed'));
+    if (r.success) loadProfile();
+  });
+
+  function logout(){ localStorage.removeItem('token'); localStorage.removeItem('role'); location.href = '/auth'; }
+  loadProfile();
+</script>
+</body>
+</html>

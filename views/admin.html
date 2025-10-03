@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Admin - Master VIP</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Admin Panel</h1>
+
+    <section class="card">
+      <h3>Settings</h3>
+      <form id="settingsForm">
+        <input id="supportLink" placeholder="Support link (telegram / whatsapp)" />
+        <input id="walletAddress" placeholder="USDT wallet address (TRC20)" />
+        <button type="submit">Save settings</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3>Withdrawal Requests</h3>
+      <div id="withdrawals">Loading...</div>
+    </section>
+
+    <section class="card">
+      <h3>Creator Submissions</h3>
+      <div id="creators">Loading...</div>
+    </section>
+
+    <button onclick="logout()">Logout</button>
+  </div>
+
+<script>
+  // admin quick login: if you used admin env credentials, login via /api/admin/login to receive token
+  async function postJSON(url, body, token){
+    return fetch(url, { method:'POST', headers: Object.assign({'Content-Type':'application/json'}, token ? { Authorization: 'Bearer '+token } : {}), body: JSON.stringify(body) }).then(r=>r.json());
+  }
+  async function getJSON(url, token){ return fetch(url, { headers: token ? { Authorization: 'Bearer '+token } : {} }).then(r=>r.json()); }
+
+  (async function adminFlow(){
+    let token = sessionStorage.getItem('adminToken');
+    if (!token) {
+      const email = prompt('Admin email:','admin@mastervip.com');
+      const pass = prompt('Admin password:','admin123');
+      const r = await postJSON('/api/admin/login', { email, password: pass });
+      if (!r.success) { alert('Admin login failed'); location.href='/auth'; return; }
+      token = r.token;
+      sessionStorage.setItem('adminToken', token);
+    }
+
+    // load settings
+    const s = await getJSON('/api/settings', token);
+    if (s && s.settings) {
+      document.getElementById('supportLink').value = s.settings.supportLink || '';
+      document.getElementById('walletAddress').value = s.settings.walletAddress || '';
+    }
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const supportLink = document.getElementById('supportLink').value;
+      const walletAddress = document.getElementById('walletAddress').value;
+      const res = await postJSON('/api/settings', { supportLink, walletAddress }, token);
+      if (res.success) alert('Saved');
+      else alert('Failed');
+    });
+
+    // load withdrawals
+    const w = await getJSON('/api/withdrawals', token);
+    const wCont = document.getElementById('withdrawals');
+    if (w.success) {
+      if (w.withdrawals.length === 0) wCont.innerText = 'No withdrawal requests';
+      else {
+        wCont.innerHTML = '';
+        w.withdrawals.forEach(wd => {
+          const div = document.createElement('div');
+          div.className = 'row';
+          div.innerHTML = `<b>${wd.userEmail}</b> — ${wd.amount} USDT — ${wd.status}
+            <div>
+              <button onclick="updateWithdraw('${wd._id}','approved')">Approve</button>
+              <button onclick="updateWithdraw('${wd._id}','rejected')">Reject</button>
+            </div>`;
+          wCont.appendChild(div);
+        });
+      }
+    }
+
+    window.updateWithdraw = async (id, status) => {
+      const res = await postJSON('/api/withdrawals/'+id, { status }, token);
+      if (res.success) { alert('Updated'); location.reload(); }
+      else alert('Failed');
+    };
+
+    // load creators
+    const c = await getJSON('/api/creators', token);
+    const cCont = document.getElementById('creators');
+    if (c.success) {
+      if (c.submissions.length === 0) cCont.innerText = 'No submissions';
+      else {
+        cCont.innerHTML = '';
+        c.submissions.forEach(su => {
+          const div = document.createElement('div');
+          div.className = 'row';
+          div.innerHTML = `<b>${su.email}</b> — ${su.videoLink} — views:${su.views} — ${su.status}
+            <div>
+              <button onclick="creatorAction('${su._id}','approve')">Approve</button>
+              <button onclick="creatorAction('${su._id}','reject')">Reject</button>
+            </div>`;
+          cCont.appendChild(div);
+        });
+      }
+    }
+
+    window.creatorAction = async (id, action) => {
+      const payout = action === 'approve' ? prompt('Enter payout amount (<=5000)') : 0;
+      const res = await postJSON('/api/creators/'+id+'/action', { action: action === 'approve' ? 'approve' : 'reject', payoutAmount: Number(payout) }, token);
+      if (res.success) { alert('Done'); location.reload(); } else alert('Failed');
+    };
+
+    window.logout = () => { sessionStorage.removeItem('adminToken'); location.href='/auth'; };
+  })();
+</script>
+</body>
+</html>

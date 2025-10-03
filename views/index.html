@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Master VIP</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand"><h1>Master VIP</h1><p class="tag">Smart Investment • VIP Plans</p></div>
+      <nav class="nav">
+        <a href="/auth">Login / Register</a>
+        <a href="/profile">Profile</a>
+        <a href="/referrals">Referrals</a>
+        <a href="/creators">Creators</a>
+        <a href="#" id="supportLink">Support</a>
+        <a id="adminLink" href="/admin">Admin</a>
+      </nav>
+    </header>
+
+    <main class="card">
+      <h2>VIP Plans & Prices</h2>
+      <table class="plans">
+        <tr><th>Plan</th><th>Daily Return</th><th>Price</th></tr>
+        <tr><td>VIP1</td><td>8%</td><td>12 USDT</td></tr>
+        <tr><td>VIP2</td><td>9%</td><td>50 USDT</td></tr>
+        <tr><td>VIP3</td><td>10%</td><td>250 USDT</td></tr>
+        <tr><td>VIP4</td><td>12%</td><td>600 USDT</td></tr>
+        <tr><td>VIP5</td><td>14%</td><td>1200 USDT</td></tr>
+        <tr><td>VIP6</td><td>15%</td><td>2400 USDT</td></tr>
+        <tr><td>VIP7</td><td>17%</td><td>4800 USDT</td></tr>
+        <tr><td>VIP8</td><td>18%</td><td>9600 USDT</td></tr>
+      </table>
+
+      <p class="muted">Referral bonus: <strong>10%</strong> of each deposit credited to your referrer.</p>
+    </main>
+
+    <footer>
+      <p>Follow us: <a href="#" class="link">Facebook</a> • <a href="#" class="link">Instagram</a> • <a href="#" class="link">Telegram</a> • <a href="#" class="link">X</a></p>
+    </footer>
+  </div>
+
+  <script>
+    async function loadSupport() {
+      try {
+        const r = await fetch('/api/settings');
+        const j = await r.json();
+        document.getElementById('supportLink').href = j.settings && j.settings.supportLink ? j.settings.supportLink : '#';
+      } catch (e) {
+        document.getElementById('supportLink').href = '#';
+      }
+    }
+    loadSupport();
+
+    const role = localStorage.getItem('role');
+    if (role !== 'admin') document.getElementById('adminLink').style.display = 'none';
+  </script>
+</body>
+</html>
